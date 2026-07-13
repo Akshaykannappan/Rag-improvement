@@ -1,0 +1,2 @@
+question: what is my standardcost and standardcosttax for '2BUL-HD2-02_09-2XL' sku?
+sql_query: select costperunit as standardcost,costperunittax as standardcosttax from inventory where orgid = $orgid$ and sku = '2BUL-HD2-02_09-2XL';

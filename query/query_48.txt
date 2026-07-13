@@ -1,0 +1,2 @@
+question: How many customer return orders?
+sql_query: SELECT COUNT(DISTINCT CASE WHEN fsorderstatus IN ('C RETURN APPROVED', 'C RETURN RECEIVED') THEN orderid END) FROM orders WHERE orgid = $orgid$

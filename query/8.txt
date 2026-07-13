@@ -1,0 +1,2 @@
+question: Can you tell me the order details of the following trackingid FMPC4898378904?
+sql_query: SELECT * FROM orders t WHERE OrgId = $orgid$ and ( t.FwdTrackingId like 'FMPC4898378904' or t.trackingid like 'FMPC4898378904' or t.revtrackingid like 'FMPC4898378904' or t.returntrackingid like 'FMPC4898378904' )

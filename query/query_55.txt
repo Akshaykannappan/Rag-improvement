@@ -1,0 +1,3 @@
+question: What is my GMV (Gross Merchandise Value)?
+sql_query: You can treat GMV as total gross sales incl GST:
+SELECT SUM(w_grosssales) AS gmv FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN :start_date AND :end_date;

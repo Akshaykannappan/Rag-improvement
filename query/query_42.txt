@@ -1,0 +1,2 @@
+question: How many units were returned to origin (RTO)?
+sql_query: SELECT SUM(rtounits) AS rto_units FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN :start_date AND :end_date;

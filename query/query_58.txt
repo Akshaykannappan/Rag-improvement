@@ -1,0 +1,2 @@
+question: What is the MRP of net sales?
+sql_query: SELECT SUM(mrpnetsales) AS mrp_of_net_sales FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN :start_date AND :end_date;

@@ -1,0 +1,7 @@
+question: What is my Daily Run Rate (average units sold per day)?
+sql_query: SELECT
+  CASE 
+    -- no data in range -> 0
+    WHEN MIN(orderdate) IS NULL THEN 0
+    -- same logic as your original: days between min and max, +1
+    WHEN DATE(MAX(orderdate)) - DATE(MIN(orderdate)) + 1 != 0 THEN ROUND((SUM(netqty)::float/(DATE(MAX(orderdate)) - DATE(MIN(orderdate)) + 1))::numeric, 2) ELSE 0 END AS drr FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN :start_date AND :end_date;

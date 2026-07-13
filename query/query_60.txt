@@ -1,0 +1,2 @@
+question: How much cashback is still pending?
+sql_query: SELECT SUM(cashbackpending) AS cashback_still_pending FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN :start_date AND :end_date;

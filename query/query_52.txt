@@ -1,0 +1,2 @@
+question: What is the total sales value of claimed orders?
+sql_query: SELECT SUM(w_claimsales) AS claimed_sales_value_incl_gst FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN :start_date AND :end_date;

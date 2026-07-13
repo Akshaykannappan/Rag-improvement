@@ -1,0 +1,2 @@
+question: What are my total gross sales including GST?
+sql_query: SELECT SUM(w_grosssales) AS gross_sales_incl_gst FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN :start_date AND :end_date;

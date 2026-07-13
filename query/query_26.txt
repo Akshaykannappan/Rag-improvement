@@ -1,0 +1,2 @@
+question: How many units were replaced?
+sql_query: SELECT SUM(replacedqty) AS replaced_units FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN :start_date AND :end_date;

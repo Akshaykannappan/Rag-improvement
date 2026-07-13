@@ -1,0 +1,2 @@
+question: Gross Merchandise Value
+sql_query: SELECT SUM(costperunit * quantityshipped) FROM orders WHERE orgid = $orgid$

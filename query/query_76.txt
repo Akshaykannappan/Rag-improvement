@@ -1,0 +1,2 @@
+question: Money received in the bank
+sql_query: SELECT SUM(paidinbank) AS money_received_in_bank FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN :start_date AND :end_date;

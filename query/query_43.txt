@@ -1,0 +1,2 @@
+question: How many units were customer returns?
+sql_query: SELECT SUM(creturnunits) AS customer_return_units FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN :start_date AND :end_date;

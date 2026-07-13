@@ -1,0 +1,2 @@
+question: What is the total tax on net sales?
+sql_query: SELECT SUM(t_netsales) AS net_sales_tax_component FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN :start_date AND :end_date;

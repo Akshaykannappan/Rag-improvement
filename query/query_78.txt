@@ -1,0 +1,2 @@
+question: Units pending shipment
+sql_query: SELECT SUM(CASE WHEN fsorderstatus = 'PENDING SHIPMENT' THEN quantityshipped ELSE 0 END) FROM orders WHERE orgid = $orgid$

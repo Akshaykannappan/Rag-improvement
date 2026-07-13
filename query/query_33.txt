@@ -1,0 +1,2 @@
+question: What are the shipping GST amounts?
+sql_query: SELECT SUM(t_shipfees) AS shipfees_gst_component FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN :start_date AND :end_date;

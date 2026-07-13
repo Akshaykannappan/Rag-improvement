@@ -1,0 +1,2 @@
+question: Gross sales including GST
+sql_query: SELECT SUM(    CASE       WHEN COALESCE((invoiceprice ->> 'total')::float, 0) IS NOT NULL         AND COALESCE((invoiceprice ->> 'total')::float, 0) != 0         THEN (invoiceprice ->> 'total')::float      WHEN profitRevenue != 0 THEN profitRevenue      ELSE ordertotal    END  ) FROM orders WHERE orgid = $orgid$

@@ -1,0 +1,2 @@
+question: what are the masterskus for '2BUL-HD2-02_09-2XL' sku?
+sql_query: select mastersku1,mastersku2,mastersku3,mastersku4,mastersku5,mastersku6,mastersku7,mastersku8,mastersku9,mastersku10 from inventory where orgid = $orgid$ and sku = '2BUL-HD2-02_09-2XL';

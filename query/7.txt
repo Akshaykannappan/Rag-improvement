@@ -1,0 +1,2 @@
+question: how many courier returns and customer returns I received last month channel wise
+sql_query: SELECT channel, SUM(rtounits) AS courier_returns_units, SUM(creturnunits) AS customer_returns_units FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN '2025-11-01T18:30:00Z'  AND '2025-11-30T18:29:59Z' GROUP BY channel;

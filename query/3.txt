@@ -1,0 +1,2 @@
+question: What is my current overall outstanding payments that I yet to receive from each marketplaces based on orders received?
+sql_query: SELECT channel, SUM(settledtobepaid) + SUM(settledadj) AS outstanding_amount FROM fs_skuwise_ordertable WHERE orgid = $orgid$ GROUP BY channel;

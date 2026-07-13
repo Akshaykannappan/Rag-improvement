@@ -1,0 +1,5 @@
+question: Tell me how this sku performs in all marketplaces in all of its sizes 'BUL-23BCS-04'?
+sql_query:  -- Assuming sku stores size too and 'BUL-23BCS-04%' is the style prefix
+SELECT date_trunc('month', orderdate) AS month, channel, account, sku, SUM(w_grosssales) AS grosssales_incl_gst, SUM(grossqty) AS gross_units, SUM(w_netsales)   AS netsales_incl_gst, SUM(netqty) AS net_units, SUM(COALESCE(wt_profit_withads_withexp_withacc,0))::float + LEAST(SUM(COALESCE(gstdiff_withads_withexp_withacc,0))::float, 0) AS profit_incl_gst FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND sku LIKE 'BUL-23BCS-04%'
+  -- last 6 months including current month
+  AND orderdate >= date_trunc('month', CURRENT_DATE) - INTERVAL '5 months' GROUP BY date_trunc('month', orderdate), channel, account, sku ORDER BY month DESC, profit_incl_gst DESC;

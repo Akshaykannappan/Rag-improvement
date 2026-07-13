@@ -1,0 +1,2 @@
+question: How much did I receive from claims (including GST)?
+sql_query: SELECT SUM(w_claimfees) AS claim_incl_gst FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN :start_date AND :end_date;

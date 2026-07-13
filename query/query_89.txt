@@ -1,0 +1,2 @@
+question: What is my return quantity for june month?
+sql_query: SELECT SUM(creturnunits) AS june_return_qty FROM fs_skuwise_ordertable where orgid = $orgid$ and orderdate between '2025-06-01T18:30:00Z' AND '2025-06-30T18:29:59Z';

@@ -1,0 +1,4 @@
+question: Estimated unsettled order amount
+sql_query: SELECT SUM(unsettledestimate) AS estimated_unsettled_amount FROM fs_skuwise_ordertable WHERE orgid = $orgid$;
+
+-- Add date filter if you want a period-specific view.

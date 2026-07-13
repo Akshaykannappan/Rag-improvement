@@ -1,0 +1,2 @@
+question: What is my gross profit including GST?
+sql_query: SELECT SUM(COALESCE(wt_grossprofit,0))::float + LEAST(SUM(COALESCE(gstdiff_grossprofit,0))::float, 0) AS grossprofit_incl_gst FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN :start_date AND :end_date;

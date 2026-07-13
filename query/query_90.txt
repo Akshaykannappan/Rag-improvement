@@ -1,0 +1,3 @@
+question: What is my rto return quantity or courier return quantity for june month?
+sql_query: -- Using rtounits for courier / RTO returns
+SELECT SUM(rtounits) AS june_rto_qty FROM fs_skuwise_ordertable where orgid = $orgid$ and orderdate between '2025-06-01T18:30:00Z' AND '2025-06-30T18:29:59Z'

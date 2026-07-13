@@ -1,0 +1,2 @@
+question: What is my net sales excluding GST?
+sql_query: SELECT SUM(wt_netsales) AS netsales_excl_gst FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN :start_date AND :end_date;

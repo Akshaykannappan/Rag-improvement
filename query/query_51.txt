@@ -1,0 +1,2 @@
+question: How many claimed orders were there?
+sql_query: SELECT COUNT(CASE WHEN profitclaimreceived IS NOT NULL AND profitclaimreceived != 0 THEN orderid END) * -1 FROM orders WHERE orgid = $orgid$

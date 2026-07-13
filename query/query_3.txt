@@ -1,0 +1,8 @@
+question: What is the tax component of my profit?
+sql_query: SELECT
+    -- GST components
+    SUM(t_netsales)        AS netsalegst,          
+    -- overall GST impact on profit 
+    SUM(t_mpfees)      AS mpfeesgst, SUM(t_shipfees)    AS shipfeesgst, SUM(t_stdcost)     AS stdcostgst, SUM(t_ads)         AS adsgst, SUM(t_accountcharges) AS accountchargesgst,
+    -- GST to pay (based on gstdiff_withads_withexp_withacc) 
+    LEAST( SUM(COALESCE(gstdiff_withads_withexp_withacc, 0))::float * -1, 0 ) AS gsttopay FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN :start_date AND :end_date;

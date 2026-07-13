@@ -1,0 +1,2 @@
+question: Which is the least 10 profitable SKU for last month for Amazon?
+sql_query: SELECT o.sku,SUM(COALESCE(o.w_profit_withads_withexp_withacc,0)) AS net_profit FROM fs_skuwise_ordertable o JOIN inventory i ON o.orgid = i.orgid AND o.sku = i.sku AND o.channel = i.channel WHERE o.orgid = $orgid$ AND o.orderdate >= '2026-01-01' AND o.orderdate < '2026-01-31' AND o.channel = 'Amazon-India' GROUP BY o.sku ORDER BY net_profit ASC LIMIT 10;

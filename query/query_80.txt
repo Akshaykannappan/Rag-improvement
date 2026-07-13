@@ -1,0 +1,2 @@
+question: Net sales amount
+sql_query: SELECT (SUM(profitRevenue) + SUM(profitReturnPrice)) FROM orders WHERE orgid = $orgid$

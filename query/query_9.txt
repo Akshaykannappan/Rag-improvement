@@ -1,0 +1,2 @@
+question: What percentage of sales is shipping cost?
+sql_query: SELECT 100.0 * SUM(w_shipfees) / NULLIF(SUM(w_netsales), 0) AS shipping_cost_pct_of_sales FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN :start_date AND :end_date;

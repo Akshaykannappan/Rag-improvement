@@ -1,0 +1,2 @@
+question: Give me 10 worst performing products this month profit wise
+sql_query: SELECT channel, sku, SUM(COALESCE(wt_profit_withads_withexp_withacc,0))::float + LEAST(SUM(COALESCE(gstdiff_withads_withexp_withacc,0))::float, 0) AS profit_incl_gst FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN '2025-12-01T18:30:00Z' AND '2025-12-31T18:29:59Z' GROUP BY channel, sku ORDER BY profit_incl_gst ASC LIMIT 10;

@@ -1,0 +1,2 @@
+question: What is the MRP of gross sales?
+sql_query: SELECT SUM(mrpgrosssales) AS mrp_of_gross_sales FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN :start_date AND :end_date;

@@ -1,0 +1,3 @@
+question: How many units were claimed?
+sql_query: SELECT SUM(claimqty) AS claimed_units FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN :start_date AND :end_date;
+  

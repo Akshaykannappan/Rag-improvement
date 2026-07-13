@@ -1,0 +1,2 @@
+question: How many orders were replacements?
+sql_query: SELECT COUNT(CASE           WHEN ((isreplacement = true OR COALESCE((invoiceprice ->> 'total')::float, 0) = 0)                 AND profitsettledamount != 0)           THEN orderid         END) * -1 FROM orders WHERE orgid = $orgid$

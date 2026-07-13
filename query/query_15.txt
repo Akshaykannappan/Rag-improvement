@@ -1,0 +1,2 @@
+question: What is the GST component of standard COGS?
+sql_query: SELECT SUM(t_stdcost) AS std_cogs_gst_component FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN :start_date AND :end_date;

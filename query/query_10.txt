@@ -1,0 +1,3 @@
+question: What is my profit margin?
+sql_query: -- Profit incl GST / net sales incl GST
+SELECT 100.0 * (SUM(COALESCE(wt_profit_withads_withexp_withacc,0))::float + LEAST(SUM(COALESCE(gstdiff_withads_withexp_withacc,0))::float, 0)) / NULLIF(SUM(w_netsales), 0) AS profit_margin_pct FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN :start_date AND :end_date;

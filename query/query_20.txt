@@ -1,0 +1,2 @@
+question: How much GST do I need to pay?
+sql_query: SELECT LEAST(SUM(COALESCE(gstdiff_withads_withexp_withacc, 0))::float * -1, 0) AS gsttopay FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN :start_date AND :end_date;

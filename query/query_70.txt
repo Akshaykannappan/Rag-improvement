@@ -1,0 +1,2 @@
+question: Total unique orders
+sql_query: SELECT COUNT(DISTINCT CASE WHEN orderid NOT LIKE '%temp' THEN orderid END) FROM orders WHERE orgid = $orgid$

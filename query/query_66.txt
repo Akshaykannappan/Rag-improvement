@@ -1,0 +1,5 @@
+question: What is my Net Average Selling Price (ASP)?
+sql_query: -- Net sales incl GST / net units
+SELECT SUM(w_netsales) / NULLIF(SUM(netqty), 0) AS net_asp_incl_gst FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN :start_date AND :end_date;
+
+-- For ASP excluding GST, use wt_netsales / netqty.

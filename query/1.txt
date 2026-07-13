@@ -1,0 +1,2 @@
+question: What was my sale yesterday?
+sql_query: SELECT SUM(grossqty) AS gross_qty_yesterday, SUM(netqty) AS net_qty_yesterday, SUM(w_grosssales) AS gross_sale_yesterday, SUM(w_netsales) AS net_sale_yesterday FROM fs_skuwise_ordertable Where orgid = $orgid$ AND orderdate BETWEEN '2025-12-13T18:30:00Z' AND '2025-12-14T18:29:59Z';

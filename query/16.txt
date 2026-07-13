@@ -1,0 +1,81 @@
+question: what is the top 10 skus with highest inventory count?
+sql_query: select
+      sku as id,
+      MAX(sl.overall_channel) as overall_channel,
+      max(sl.sku) as sku,
+      sum(
+        COALESCE(sl.quantity, 0)
+      ) as quantity,
+      COALESCE(
+        round(
+          cast(
+            avg(inv.price) as numeric
+          ),
+          2
+        ),
+        1
+      ) as price,
+      max(stock_cost) as stock_cost,
+      max(inv.storagemaster) as storagemaster,
+      max(inv.productid) as productid,
+      MAX(inv.parentproductid) as parentproductid,
+      max(inv.fulfillmentchannel) as fulfillmentchannel,
+      MAX(inv.name) as name,
+      MAX(inv.status) as status,
+      MAX(inv.imageurl) as imageurl,
+      sum(sl.avgdailysales) AS avgdailysales
+    from
+      storage_location as sl
+      left join (
+        select
+          max(fulfillmentchannel) as fulfillmentchannel,
+          case when fulfillmentchannel = 'Merchant' then 'Merchant' else channel end as channel1,
+          min(price) as price,
+          max(costperunit) as costperunit,
+          max(costperunittax) as costperunittax,
+          round(
+            cast(
+              max(costperunit) *(
+                1 + max(costperunittax) / 100
+              ) as numeric
+            ),
+            2
+          ) as stock_cost,
+          max(storagemaster) as storagemaster,
+          max(productid) as productid,
+          MAX(parentproductid) as parentproductid,
+          MAX(name) as name,
+          MAX(status) as status,
+          MAX(imageurl) as imageurl,
+          max(mastersku1) as mastersku1,
+          max(mastersku2) as mastersku2,
+          max(mastersku3) as mastersku3,
+          max(mastersku4) as mastersku4,
+          max(mastersku5) as mastersku5,
+          max(mastersku6) as mastersku6,
+          max(mastersku7) as mastersku7,
+          max(mastersku8) as mastersku8,
+          max(mastersku9) as mastersku9,
+          max(mastersku10)
+        from
+          inventory
+        where
+          orgid = $orgid$
+          AND fulfillmentchannel is not null
+          and channel != 'OFFLINE'
+          and status is not null
+          and status in (
+            'Active', 'Inactive', 'ACTIVE', 'INACTIVE',
+            'active'
+          )
+        group by
+          case when fulfillmentchannel = 'Merchant' then 'Merchant' else channel end,
+          storagemaster
+      ) as inv on sl.channel = inv.channel1
+      and sl.sku = inv.storagemaster
+    where
+      sl.orgid = $orgid$
+      and channel in (
+        'Amazon-India', 'Flipkart', 'Myntra',
+        'OFFLINE', 'Merchant', '999999'
+      ) group by sku order by quantity DESC

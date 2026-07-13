@@ -1,0 +1,2 @@
+question: Number of units canceled
+sql_query: SELECT SUM(CASE WHEN fsorderstatus = 'CANCELLED' THEN quantityshipped ELSE 0 END) FROM orders WHERE orgid = $orgid$

@@ -1,0 +1,2 @@
+question: give me GT Charge or GTA Charge or  Customer Logistics Value or Customer Shipping Value for orderid 'OD336273897691981100'?
+sql_query: select orderid, flipkartDiscount from orders where orgid = $orgid$ and orderid = 'OD336273897691981100'

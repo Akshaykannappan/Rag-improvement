@@ -1,0 +1,2 @@
+question: Give me my claim details
+sql_query: select channel, order_id, order_item_id,cast(order_date + time '05:30' as date) as order_date, sku, product_id,claim_id as channel_support_ticket_id, type as claim_type,cast(claimed_date + time '05:30' as date) as claimed_date,cast(claim_approved_date + time '05:30' as date) as claim_approved_date, claim_status, product_price, approved_amount, received_amount from fs_return_claim_details where orgid = $orgid$

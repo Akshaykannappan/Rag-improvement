@@ -1,0 +1,2 @@
+question: what is inventorymastersku for '2BUL-HD2-02_09-2XL' sku?
+sql_query: select inventorymastersku from inventory where orgid = $orgid$ and sku = '2BUL-HD2-02_09-2XL';

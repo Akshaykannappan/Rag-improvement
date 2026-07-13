@@ -1,0 +1,2 @@
+question: What is my settled amount excluding GST?
+sql_query: SELECT SUM(wt_settledamount) AS settled_excl_gst FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN :start_date AND :end_date;

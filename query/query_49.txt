@@ -1,0 +1,2 @@
+question: What is the total negative settlement amount?
+sql_query: SELECT SUM(negativesettlement) AS total_negative_settlement FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN :start_date AND :end_date;

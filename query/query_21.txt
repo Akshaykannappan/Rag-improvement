@@ -1,0 +1,4 @@
+question: What are other platform or operational costs?
+sql_query: SELECT SUM(w_otherfees)  AS other_costs_incl_gst FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN :start_date AND :end_date;
+
+If you want breakup, use breakup_otherexpense JSONB

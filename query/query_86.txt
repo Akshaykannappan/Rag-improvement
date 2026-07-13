@@ -1,0 +1,2 @@
+question: Give me leaks details order wise
+sql_query: select orderid, orderitemid, cast(orderdate + time '05:30' as date), sku, productid, subtype as feename, variance as leaks  from fs_variance_details where orgid = $orgid$ and variance < 0

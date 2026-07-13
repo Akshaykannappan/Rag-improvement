@@ -1,0 +1,2 @@
+question: What are my TCS charges including tax?
+sql_query: SELECT SUM(w_tcs) AS tcs_incl_tax FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN :start_date AND :end_date;

@@ -1,0 +1,2 @@
+question: What is my total ad spend including GST?
+sql_query: SELECT SUM(w_ads) AS ad_spend_incl_gst FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN :start_date AND :end_date;

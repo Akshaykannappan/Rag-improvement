@@ -1,0 +1,2 @@
+question: Give me my stock details
+sql_query: select sku as inventorymastersku, channel, fulfillment_center_id as warehouse, quantity as stock, avgdailysales as AvgDailySales from storage_location where orgid = $orgid$

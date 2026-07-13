@@ -1,0 +1,5 @@
+question: How many orders are pending shipment?
+sql_query: fs_skuwise_ordertable tracks units, not orders. You can get pending UNITS:
+SELECT SUM(pendingshipmentunits) AS pending_shipment_units FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN :start_date AND :end_date;
+
+Order count requires an order-level table.

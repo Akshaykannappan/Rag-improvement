@@ -1,0 +1,2 @@
+question: Return shipments not yet received
+sql_query: SELECT SUM(CASE WHEN fsorderstatus IN ('RTO TRANSIT', 'C RETURN APPROVED' ) AND (inyourhand IS NULL OR inyourhand = FALSE ) AND (isreturnsolved IS NULL OR isreturnsolved = FALSE ) THEN quantityshipped END ) FROM orders WHERE orgid = $orgid$

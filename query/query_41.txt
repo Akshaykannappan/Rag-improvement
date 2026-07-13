@@ -1,0 +1,2 @@
+question: How many units did I successfully ship?
+sql_query: SELECT SUM(shippedunits) AS shipped_units FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN :start_date AND :end_date;

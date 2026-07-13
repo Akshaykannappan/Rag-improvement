@@ -1,0 +1,2 @@
+question: Returns received but not marked as in-hand
+sql_query: SELECT SUM(CASE WHEN inyourhand = TRUE THEN quantityshipped END ) AS Received_In_Hand, SUM(CASE WHEN fsorderstatus IN ('RTO RECEIVED', 'C RETURN RECEIVED' ) AND (inyourhand IS NULL OR inyourhand = FALSE ) AND (isreturnsolved IS NULL OR isreturnsolved = FALSE ) THEN quantityshipped END ) FROM orders WHERE orgid = $orgid$

@@ -1,0 +1,698 @@
+[
+    {
+        "id": "q001",
+        "question": "What was my sale yesterday?",
+        "sql_template": "SELECT SUM(grossqty) AS gross_qty_yesterday, SUM(netqty) AS net_qty_yesterday, SUM(w_grosssales) AS gross_sale_yesterday, SUM(w_netsales) AS net_sale_yesterday FROM fs_skuwise_ordertable Where orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "general"
+    },
+    {
+        "id": "q002",
+        "question": "What is my profit this month channel wise?",
+        "sql_template": "SELECT channel, SUM(COALESCE(wt_profit_withads_withexp_withacc,0))::float + LEAST(SUM(COALESCE(gstdiff_withads_withexp_withacc,0))::float, 0) AS w_profit_withads_withexp_withacc FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date} GROUP BY channel;",
+        "category": "profitability"
+    },
+    {
+        "id": "q003",
+        "question": "What is my current overall outstanding payments that I yet to receive from each marketplaces based on orders received?",
+        "sql_template": "SELECT channel, SUM(settledtobepaid) + SUM(settledadj) AS outstanding_amount FROM fs_skuwise_ordertable WHERE orgid = {org_id} GROUP BY channel;",
+        "category": "sales"
+    },
+    {
+        "id": "q004",
+        "question": "can you tell me about this orderid 408-4745817-3005144 ?",
+        "sql_template": "select  * from orders where orgid = {org_id} and orderid = '408-4745817-3005144'",
+        "category": "sales"
+    },
+    {
+        "id": "q005",
+        "question": "Tell me how this sku performs in all marketplaces in all of its sizes 'BUL-23BCS-04'?",
+        "sql_template": "-- Assuming sku stores size too and 'BUL-23BCS-04%' is the style prefix\nSELECT date_trunc('month', orderdate) AS month, channel, account, sku, SUM(w_grosssales) AS grosssales_incl_gst, SUM(grossqty) AS gross_units, SUM(w_netsales)   AS netsales_incl_gst, SUM(netqty) AS net_units, SUM(COALESCE(wt_profit_withads_withexp_withacc,0))::float + LEAST(SUM(COALESCE(gstdiff_withads_withexp_withacc,0))::float, 0) AS profit_incl_gst FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND sku LIKE 'BUL-23BCS-04%'\n  -- last 6 months including current month\n  AND orderdate >= date_trunc('month', CURRENT_DATE) - INTERVAL '5 months' GROUP BY date_trunc('month', orderdate), channel, account, sku ORDER BY month DESC, profit_incl_gst DESC;",
+        "category": "general"
+    },
+    {
+        "id": "q006",
+        "question": "what is the total amount remitted last month?",
+        "sql_template": "SELECT SUM(remittance_amount)::float FROM bank_statement WHERE orgid = {org_id} AND deposit_date BETWEEN {start_date} AND {end_date};",
+        "category": "general"
+    },
+    {
+        "id": "q007",
+        "question": "how many courier returns and customer returns I received last month channel wise",
+        "sql_template": "SELECT channel, SUM(rtounits) AS courier_returns_units, SUM(creturnunits) AS customer_returns_units FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date}  AND {end_date} GROUP BY channel;",
+        "category": "return"
+    },
+    {
+        "id": "q008",
+        "question": "Can you tell me the order details of the following trackingid FMPC4898378904?",
+        "sql_template": "SELECT * FROM orders t WHERE OrgId = {org_id} and ( t.FwdTrackingId like 'FMPC4898378904' or t.trackingid like 'FMPC4898378904' or t.revtrackingid like 'FMPC4898378904' or t.returntrackingid like 'FMPC4898378904' )",
+        "category": "sales"
+    },
+    {
+        "id": "q009",
+        "question": "Give me top 10 profitable skus for this month",
+        "sql_template": "SELECT channel, sku, SUM(COALESCE(wt_profit_withads_withexp_withacc,0))::float + LEAST(SUM(COALESCE(gstdiff_withads_withexp_withacc,0))::float, 0) AS profit_incl_gst FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date} GROUP BY channel, sku ORDER BY profit_incl_gst DESC LIMIT 10;",
+        "category": "profitability"
+    },
+    {
+        "id": "q010",
+        "question": "Give me 10 worst performing products this month profit wise",
+        "sql_template": "SELECT channel, sku, SUM(COALESCE(wt_profit_withads_withexp_withacc,0))::float + LEAST(SUM(COALESCE(gstdiff_withads_withexp_withacc,0))::float, 0) AS profit_incl_gst FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date} GROUP BY channel, sku ORDER BY profit_incl_gst ASC LIMIT 10;",
+        "category": "profitability"
+    },
+    {
+        "id": "q011",
+        "question": "Give me fulfillment type wise profit analysis this month",
+        "sql_template": "WITH profitability AS (SELECT o.profitfulfillmentchannel AS id, sum(round(profitRevenue :: numeric, 2) ) - sum(round(profitSaleGst :: numeric, 2) ) AS SaleAmountExc, sum(round(profitSaleGst :: numeric, 2) ) AS SaleAmountTax, sum(round(profitRevenue :: numeric, 2) ) AS SaleAmountInc, SUM(round(profitFees :: numeric, 2) ) AS MPFeesExc, SUM(round(profitFeesGst :: numeric, 2) ) AS MPFeesTax, sum(round(profitFees :: numeric, 2) ) + SUM(round(profitFeesGst :: numeric, 2) ) AS MPFeesInc, sum(round(profitShippingFees :: numeric, 2) ) AS ShippingExc, sum(round(profitShipGst :: numeric, 2) ) AS ShippingTax, sum(round(profitShippingFees :: numeric, 2) ) + sum(round(profitShipGst :: numeric, 2) ) AS ShippingInc, sum(round(profitReturnPrice :: numeric, 2) ) - sum(round(profitReturnGst :: numeric, 2) ) AS RefundSaleExc, sum(round(profitReturnGst :: numeric, 2) ) AS RefundSaleTax, SUM(round(profitReturnPrice :: numeric, 2) ) AS RefundSaleInc, SUM(round(profitTcsClaim :: numeric, 2) ) * -1 AS TcsTax, SUM(round(profitTcsClaim :: numeric, 2) ) * -1 AS TcsInc, SUM(round(coalesce(claimsreceived, 0):: numeric, 2 ) ) AS ClaimExc, SUM(round(coalesce(claimsreceived, 0):: numeric, 2 ) ) AS ClaimInc, sum(round(profitCogs :: numeric, 2) ) - SUM(round(profitCostUnit :: numeric, 2) ) AS StdCostExc, SUM(round(profitCostUnit :: numeric, 2) ) AS StdCostTax, SUM(round(profitCogs :: numeric, 2) ) AS StdCostInc, SUM(round(profitAdSpend :: numeric, 2) ) AS AdsSpendExc, SUM(round(profitAdsGst :: numeric, 2) ) AS AdsSpendTax, sum(round(profitAdSpend :: numeric, 2) ) + SUM(round(profitAdsGst :: numeric, 2) ) AS AdsSpendInc, SUM(round(profitTcsClaim :: numeric, 2) ) AS TcsClaimBackTax, SUM(round(profitTcsClaim :: numeric, 2) ) AS TcsClaimBackInc, sum(round(profitadspend :: numeric, 2) ) + sum(round(profitadsgst :: numeric, 2) ) AS Ads, CASE WHEN (abs(sum(profitgstout) ) > ((abs(sum(profitcostunit) ) + abs(sum(profitgstin) ) ) ) ) THEN ((abs(sum(round(profitgstout :: numeric, 2) ) ) - (abs(sum(round(profitcostunit :: numeric, 2) ) ) + abs(sum(round(profitgstin :: numeric, 2) ) ) ) ) * -1 * CASE WHEN sum(profitrevenue + profitReturnPrice ) < 0 THEN -1 ELSE 1 END ) ELSE 0 END AS GstToPay, sum(coalesce(round(totalothercost :: numeric, 2), 0 ) ) AS Otherfees, sum(coalesce(round(storagefees :: numeric, 2), 0 ) ) * -1 AS Storagefees FROM orders AS o LEFT JOIN inventory AS i ON o.orgid = i.orgid AND o.sku = i.sku AND o.channel = i.channel WHERE o.orgid = {org_id} AND (profitsettledamount IS NOT NULL OR storagefees IS NOT NULL ) AND orderdate BETWEEN {start_date} AND {end_date} GROUP BY o.profitfulfillmentchannel ) SELECT id, SUM(round(SaleAmountExc :: numeric, 2) + round(MPFeesExc :: numeric, 2) + round(ShippingExc :: numeric, 2) + round(RefundSaleExc :: numeric, 2) + round(ClaimExc :: numeric, 2) + round(StdCostExc :: numeric, 2) + round(AdsSpendExc :: numeric, 2) - round(Otherfees :: numeric, 2) + round(Storagefees :: numeric, 2) ) AS ProfitExc_WithAds_WithExpense, SUM(round(SaleAmountExc :: numeric, 2) + round(MPFeesExc :: numeric, 2) + round(ShippingExc :: numeric, 2) + round(RefundSaleExc :: numeric, 2) + round(ClaimExc :: numeric, 2) + round(StdCostExc :: numeric, 2) - round(Otherfees :: numeric, 2) + round(Storagefees :: numeric, 2) ) AS ProfitExc_WithoutAds_WithExpense, SUM(round(SaleAmountExc :: numeric, 2) + round(MPFeesExc :: numeric, 2) + round(ShippingExc :: numeric, 2) + round(RefundSaleExc :: numeric, 2) + round(ClaimExc :: numeric, 2) + round(StdCostExc :: numeric, 2) + round(AdsSpendExc :: numeric, 2) ) AS ProfitExc_WithAds_WithoutExpense, SUM(round(SaleAmountExc :: numeric, 2) + round(MPFeesExc :: numeric, 2) + round(ShippingExc :: numeric, 2) + round(RefundSaleExc :: numeric, 2) + round(ClaimExc :: numeric, 2) + round(StdCostExc :: numeric, 2) ) AS ProfitExc_WithoutAds_WithoutExpense, SUM(round(SaleAmountInc :: numeric, 2) + round(MPFeesInc :: numeric, 2) + round(ShippingInc :: numeric, 2) + round(RefundSaleInc :: numeric, 2) + round(TcsInc :: numeric, 2) + round(ClaimInc :: numeric, 2) + round(StdCostInc :: numeric, 2) + round(AdsSpendInc :: numeric, 2) + round(TcsClaimBackInc :: numeric, 2) + round(GstToPay :: numeric, 2) - round(Otherfees :: numeric, 2) + round(Storagefees :: numeric, 2) ) AS ProfitInc_WithAds_WithExpense, SUM(round(SaleAmountInc :: numeric, 2) + round(MPFeesInc :: numeric, 2) + round(ShippingInc :: numeric, 2) + round(RefundSaleInc :: numeric, 2) + round(TcsInc :: numeric, 2) + round(ClaimInc :: numeric, 2) + round(StdCostInc :: numeric, 2) + round(TcsClaimBackInc :: numeric, 2) + round(GstToPay :: numeric, 2) - round(Otherfees :: numeric, 2) + round(Storagefees :: numeric, 2) ) AS ProfitInc_WithoutAds_WithExpense, SUM(round(SaleAmountInc :: numeric, 2) + round(MPFeesInc :: numeric, 2) + round(ShippingInc :: numeric, 2) + round(RefundSaleInc :: numeric, 2) + round(TcsInc :: numeric, 2) + round(ClaimInc :: numeric, 2) + round(StdCostInc :: numeric, 2) + round(AdsSpendInc :: numeric, 2) + round(TcsClaimBackInc :: numeric, 2) + round(GstToPay :: numeric, 2) ) AS ProfitInc_WithAds_WithoutExpense, SUM(round(SaleAmountInc :: numeric, 2) + round(MPFeesInc :: numeric, 2) + round(ShippingInc :: numeric, 2) + round(RefundSaleInc :: numeric, 2) + round(TcsInc :: numeric, 2) + round(ClaimInc :: numeric, 2) + round(StdCostInc :: numeric, 2) + round(TcsClaimBackInc :: numeric, 2) + round(GstToPay :: numeric, 2) ) AS ProfitInc_WithoutAds_WithoutExpense FROM profitability GROUP BY id",
+        "category": "profitability"
+    },
+    {
+        "id": "q012",
+        "question": "Give me warehouse wise profit analysis this month",
+        "sql_template": "WITH profitability AS (SELECT o.channel, o.fulfillmentcenterid AS id, sum(round(profitRevenue :: numeric, 2) ) - sum(round(profitSaleGst :: numeric, 2) ) AS SaleAmountExc, sum(round(profitSaleGst :: numeric, 2) ) AS SaleAmountTax, sum(round(profitRevenue :: numeric, 2) ) AS SaleAmountInc, SUM(round(profitFees :: numeric, 2) ) AS MPFeesExc, SUM(round(profitFeesGst :: numeric, 2) ) AS MPFeesTax, sum(round(profitFees :: numeric, 2) ) + SUM(round(profitFeesGst :: numeric, 2) ) AS MPFeesInc, sum(round(profitShippingFees :: numeric, 2) ) AS ShippingExc, sum(round(profitShipGst :: numeric, 2) ) AS ShippingTax, sum(round(profitShippingFees :: numeric, 2) ) + sum(round(profitShipGst :: numeric, 2) ) AS ShippingInc, sum(round(profitReturnPrice :: numeric, 2) ) - sum(round(profitReturnGst :: numeric, 2) ) AS RefundSaleExc, sum(round(profitReturnGst :: numeric, 2) ) AS RefundSaleTax, SUM(round(profitReturnPrice :: numeric, 2) ) AS RefundSaleInc, SUM(round(profitTcsClaim :: numeric, 2) ) * -1 AS TcsTax, SUM(round(profitTcsClaim :: numeric, 2) ) * -1 AS TcsInc, SUM(round(coalesce(claimsreceived, 0):: numeric, 2 ) ) AS ClaimExc, SUM(round(coalesce(claimsreceived, 0):: numeric, 2 ) ) AS ClaimInc, sum(round(profitCogs :: numeric, 2) ) - SUM(round(profitCostUnit :: numeric, 2) ) AS StdCostExc, SUM(round(profitCostUnit :: numeric, 2) ) AS StdCostTax, SUM(round(profitCogs :: numeric, 2) ) AS StdCostInc, SUM(round(profitAdSpend :: numeric, 2) ) AS AdsSpendExc, SUM(round(profitAdsGst :: numeric, 2) ) AS AdsSpendTax, sum(round(profitAdSpend :: numeric, 2) ) + SUM(round(profitAdsGst :: numeric, 2) ) AS AdsSpendInc, SUM(round(profitTcsClaim :: numeric, 2) ) AS TcsClaimBackTax, SUM(round(profitTcsClaim :: numeric, 2) ) AS TcsClaimBackInc, sum(round(profitadspend :: numeric, 2) ) + sum(round(profitadsgst :: numeric, 2) ) AS Ads, CASE WHEN (abs(sum(profitgstout) ) > ((abs(sum(profitcostunit) ) + abs(sum(profitgstin) ) ) ) ) THEN ((abs(sum(round(profitgstout :: numeric, 2) ) ) - (abs(sum(round(profitcostunit :: numeric, 2) ) ) + abs(sum(round(profitgstin :: numeric, 2) ) ) ) ) * -1 * CASE WHEN sum(profitrevenue + profitReturnPrice ) < 0 THEN -1 ELSE 1 END ) ELSE 0 END AS GstToPay, sum(coalesce(round(totalothercost :: numeric, 2), 0 ) ) AS Otherfees, sum(coalesce(round(storagefees :: numeric, 2), 0 ) ) * -1 AS Storagefees FROM orders AS o LEFT JOIN inventory AS i ON o.orgid = i.orgid AND o.sku = i.sku AND o.channel = i.channel WHERE o.orgid = {org_id} AND (profitsettledamount IS NOT NULL OR storagefees IS NOT NULL ) AND orderdate BETWEEN {start_date} AND {end_date} GROUP BY o.channel, o.fulfillmentcenterid ) SELECT channel, id, SUM(round(SaleAmountExc :: numeric, 2) + round(MPFeesExc :: numeric, 2) + round(ShippingExc :: numeric, 2) + round(RefundSaleExc :: numeric, 2) + round(ClaimExc :: numeric, 2) + round(StdCostExc :: numeric, 2) + round(AdsSpendExc :: numeric, 2) - round(Otherfees :: numeric, 2) + round(Storagefees :: numeric, 2) ) AS ProfitExc_WithAds_WithExpense, SUM(round(SaleAmountExc :: numeric, 2) + round(MPFeesExc :: numeric, 2) + round(ShippingExc :: numeric, 2) + round(RefundSaleExc :: numeric, 2) + round(ClaimExc :: numeric, 2) + round(StdCostExc :: numeric, 2) - round(Otherfees :: numeric, 2) + round(Storagefees :: numeric, 2) ) AS ProfitExc_WithoutAds_WithExpense, SUM(round(SaleAmountExc :: numeric, 2) + round(MPFeesExc :: numeric, 2) + round(ShippingExc :: numeric, 2) + round(RefundSaleExc :: numeric, 2) + round(ClaimExc :: numeric, 2) + round(StdCostExc :: numeric, 2) + round(AdsSpendExc :: numeric, 2) ) AS ProfitExc_WithAds_WithoutExpense, SUM(round(SaleAmountExc :: numeric, 2) + round(MPFeesExc :: numeric, 2) + round(ShippingExc :: numeric, 2) + round(RefundSaleExc :: numeric, 2) + round(ClaimExc :: numeric, 2) + round(StdCostExc :: numeric, 2) ) AS ProfitExc_WithoutAds_WithoutExpense, SUM(round(SaleAmountInc :: numeric, 2) + round(MPFeesInc :: numeric, 2) + round(ShippingInc :: numeric, 2) + round(RefundSaleInc :: numeric, 2) + round(TcsInc :: numeric, 2) + round(ClaimInc :: numeric, 2) + round(StdCostInc :: numeric, 2) + round(AdsSpendInc :: numeric, 2) + round(TcsClaimBackInc :: numeric, 2) + round(GstToPay :: numeric, 2) - round(Otherfees :: numeric, 2) + round(Storagefees :: numeric, 2) ) AS ProfitInc_WithAds_WithExpense, SUM(round(SaleAmountInc :: numeric, 2) + round(MPFeesInc :: numeric, 2) + round(ShippingInc :: numeric, 2) + round(RefundSaleInc :: numeric, 2) + round(TcsInc :: numeric, 2) + round(ClaimInc :: numeric, 2) + round(StdCostInc :: numeric, 2) + round(TcsClaimBackInc :: numeric, 2) + round(GstToPay :: numeric, 2) - round(Otherfees :: numeric, 2) + round(Storagefees :: numeric, 2) ) AS ProfitInc_WithoutAds_WithExpense, SUM(round(SaleAmountInc :: numeric, 2) + round(MPFeesInc :: numeric, 2) + round(ShippingInc :: numeric, 2) + round(RefundSaleInc :: numeric, 2) + round(TcsInc :: numeric, 2) + round(ClaimInc :: numeric, 2) + round(StdCostInc :: numeric, 2) + round(AdsSpendInc :: numeric, 2) + round(TcsClaimBackInc :: numeric, 2) + round(GstToPay :: numeric, 2) ) AS ProfitInc_WithAds_WithoutExpense, SUM(round(SaleAmountInc :: numeric, 2) + round(MPFeesInc :: numeric, 2) + round(ShippingInc :: numeric, 2) + round(RefundSaleInc :: numeric, 2) + round(TcsInc :: numeric, 2) + round(ClaimInc :: numeric, 2) + round(StdCostInc :: numeric, 2) + round(TcsClaimBackInc :: numeric, 2) + round(GstToPay :: numeric, 2) ) AS ProfitInc_WithoutAds_WithoutExpense FROM profitability GROUP BY channel, id",
+        "category": "profitability"
+    },
+    {
+        "id": "q013",
+        "question": "Give me day wise profit analysis for this month",
+        "sql_template": "SELECT orderdate, SUM(COALESCE(wt_profit_withads_withexp_withacc,0))::float + LEAST(SUM(COALESCE(gstdiff_withads_withexp_withacc,0))::float, 0) AS profit_incl_gst FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date} GROUP BY orderdate ORDER BY orderdate;",
+        "category": "profitability"
+    },
+    {
+        "id": "q014",
+        "question": "Give me top 5 best performing states",
+        "sql_template": "SELECT elem->>'shipstate' AS shipstate, SUM(COALESCE((elem->>'grossqty')::numeric, 0)) AS grossqty, SUM(COALESCE((elem->>'netqty')::numeric, 0)) AS netqty, SUM(COALESCE((elem->>'revenue')::numeric, 0)) AS netsales_state FROM fs_skuwise_ordertable f CROSS JOIN LATERAL jsonb_array_elements(f.ship_ret_stateanalysis::jsonb) AS elem WHERE f.orgid = {org_id} GROUP BY elem->>'shipstate' ORDER BY netsales_state DESC LIMIT 5;",
+        "category": "general"
+    },
+    {
+        "id": "q015",
+        "question": "what is the state wise order count?",
+        "sql_template": "SELECT elem->>'shipstate' AS shipstate, SUM(COALESCE((elem->>'netqty')::numeric, 0)) AS orders_by_state FROM fs_skuwise_ordertable f CROSS JOIN LATERAL jsonb_array_elements(f.ship_ret_stateanalysis::jsonb) AS elem WHERE f.orgid = {org_id} AND elem->>'shipstate' IS NOT NULL GROUP BY elem->>'shipstate' ORDER BY orders_by_state DESC;",
+        "category": "sales"
+    },
+    {
+        "id": "q016",
+        "question": "what is the top 10 skus with highest inventory count?",
+        "sql_template": "select\n      sku as id,\n      MAX(sl.overall_channel) as overall_channel,\n      max(sl.sku) as sku,\n      sum(\n        COALESCE(sl.quantity, 0)\n      ) as quantity,\n      COALESCE(\n        round(\n          cast(\n            avg(inv.price) as numeric\n          ),\n          2\n        ),\n        1\n      ) as price,\n      max(stock_cost) as stock_cost,\n      max(inv.storagemaster) as storagemaster,\n      max(inv.productid) as productid,\n      MAX(inv.parentproductid) as parentproductid,\n      max(inv.fulfillmentchannel) as fulfillmentchannel,\n      MAX(inv.name) as name,\n      MAX(inv.status) as status,\n      MAX(inv.imageurl) as imageurl,\n      sum(sl.avgdailysales) AS avgdailysales\n    from\n      storage_location as sl\n      left join (\n        select\n          max(fulfillmentchannel) as fulfillmentchannel,\n          case when fulfillmentchannel = 'Merchant' then 'Merchant' else channel end as channel1,\n          min(price) as price,\n          max(costperunit) as costperunit,\n          max(costperunittax) as costperunittax,\n          round(\n            cast(\n              max(costperunit) *(\n                1 + max(costperunittax) / 100\n              ) as numeric\n            ),\n            2\n          ) as stock_cost,\n          max(storagemaster) as storagemaster,\n          max(productid) as productid,\n          MAX(parentproductid) as parentproductid,\n          MAX(name) as name,\n          MAX(status) as status,\n          MAX(imageurl) as imageurl,\n          max(mastersku1) as mastersku1,\n          max(mastersku2) as mastersku2,\n          max(mastersku3) as mastersku3,\n          max(mastersku4) as mastersku4,\n          max(mastersku5) as mastersku5,\n          max(mastersku6) as mastersku6,\n          max(mastersku7) as mastersku7,\n          max(mastersku8) as mastersku8,\n          max(mastersku9) as mastersku9,\n          max(mastersku10)\n        from\n          inventory\n        where\n          orgid = {org_id}\n          AND fulfillmentchannel is not null\n          and channel != 'OFFLINE'\n          and status is not null\n          and status in (\n            'Active', 'Inactive', 'ACTIVE', 'INACTIVE',\n            'active'\n          )\n        group by\n          case when fulfillmentchannel = 'Merchant' then 'Merchant' else channel end,\n          storagemaster\n      ) as inv on sl.channel = inv.channel1\n      and sl.sku = inv.storagemaster\n    where\n      sl.orgid = {org_id}\n      and channel in (\n        'Amazon-India', 'Flipkart', 'Myntra',\n        'OFFLINE', 'Merchant', '999999'\n      ) group by sku order by quantity DESC",
+        "category": "general"
+    },
+    {
+        "id": "q017",
+        "question": "What is the profitability of Gujarat as compared to other states (top 10 by sales) in Amazon, Flipkart and Myntra. Please make a table showing all costs for last month?",
+        "sql_template": "WITH state_raw AS ( SELECT UPPER(TRIM(s.elem->>'shipstate')) AS state, COALESCE((s.elem->>'revenue')::numeric / NULLIF(f.wt_netsales, 0),0) AS weight,f.w_netsales,f.w_stdcost,f.w_mpfees,f.w_shipfees,f.w_ads,f.w_otherfees,(s.elem->>'wt_profit_withads_withexp_withacc')::numeric AS wt_profit,(s.elem->>'gstdiff_withads_withexp_withacc')::numeric AS gstdiff FROM fs_skuwise_ordertable f CROSS JOIN LATERAL jsonb_array_elements(f.ship_ret_stateanalysis::jsonb) AS s(elem)   WHERE f.orgid = {org_id} AND f.channel IN ('Amazon-India', 'Flipkart', 'Myntra') AND f.orderdate >= {start_date} AND f.orderdate <  {end_date} AND f.wt_netsales <> 0 ),\nstate_metrics AS ( SELECT state, SUM(weight * COALESCE(w_netsales, 0)) AS net_sales, SUM(weight * ABS(COALESCE(w_stdcost, 0))) AS cogs, SUM(weight * ABS(COALESCE(w_mpfees, 0))) AS marketplace_fees, SUM(weight * ABS(COALESCE(w_shipfees, 0))) AS shipping_fees, SUM(weight * ABS(COALESCE(w_ads, 0))) AS ad_spend, SUM(weight * ABS(COALESCE(w_otherfees, 0))) AS other_costs, SUM(weight * COALESCE(wt_profit, 0)) + LEAST(SUM(weight * COALESCE(gstdiff, 0)), 0) AS profit_with_gst FROM state_raw WHERE state IS NOT NULL AND state <> '' GROUP BY state), top_states AS ( SELECT state FROM state_metrics ORDER BY net_sales DESC LIMIT 10 ) SELECT state AS \"State\",ROUND(net_sales::numeric, 2) AS net_sales,ROUND(cogs::numeric, 2) AS cogs,ROUND(marketplace_fees::numeric, 2) AS marketplace_fees,ROUND(shipping_fees::numeric, 2) AS shipping_fees,ROUND(ad_spend::numeric, 2) AS ad_spend,ROUND(other_costs::numeric, 2) AS other_costs,ROUND(profit_with_gst::numeric, 2) AS profit_with_gst FROM state_metrics WHERE UPPER(state) = UPPER('GUJARAT') OR state IN (SELECT state FROM top_states) ORDER BY net_sales DESC NULLS LAST;",
+        "category": "profitability"
+    },
+    {
+        "id": "q018",
+        "question": "Which is the least 10 profitable SKU for last month for Amazon?",
+        "sql_template": "SELECT o.sku,SUM(COALESCE(o.w_profit_withads_withexp_withacc,0)) AS net_profit FROM fs_skuwise_ordertable o JOIN inventory i ON o.orgid = i.orgid AND o.sku = i.sku AND o.channel = i.channel WHERE o.orgid = {org_id} AND o.orderdate >= {start_date} AND o.orderdate < {end_date} AND o.channel = 'Amazon-India' GROUP BY o.sku ORDER BY net_profit ASC LIMIT 10;",
+        "category": "profitability"
+    },
+    {
+        "id": "q019",
+        "question": "Give me orderids, bank settlement amount, settled amount for orders that has bank settlement more than 10 INR and settled amount greater than bank settled amount. for jan 2026.",
+        "sql_template": "with final as (select orderid, sum(settledamount) as settledamount, sum(banksettleamount) as banksettleamount from orders where orgid = {org_id} and channel = 'Amazon-India' and orderdate between {start_date} AND {end_date} and banksettleamount is not null and settledamount is not null group by orderid) select * from final where banksettleamount > 10 and settledamount > banksettleamount",
+        "category": "sales"
+    },
+    {
+        "id": "q020",
+        "question": "give me GT Charge or GTA Charge or  Customer Logistics Value or Customer Shipping Value for orderid 'OD336273897691981100'?",
+        "sql_template": "select orderid, flipkartDiscount from orders where orgid = {org_id} and orderid = 'OD336273897691981100'",
+        "category": "sales"
+    },
+    {
+        "id": "q021",
+        "question": "Can you share the Amazon ads spend for the Mcaffeine brand in Gujarat, broken down channel-wise, on a monthly basis from Nov 2025 to Dec 2026?",
+        "sql_template": "SELECT date_trunc('month', f.orderdate + interval '5 hours 30 minutes')::date AS month_year, f.channel, SUM(COALESCE((elem->>'w_ads')::numeric, 0)) AS adspend FROM fs_skuwise_ordertable f LEFT JOIN inventory i ON f.orgid = i.orgid AND f.channel = i.channel AND f.sku = i.sku CROSS JOIN LATERAL jsonb_array_elements(f.ship_ret_stateanalysis::jsonb) AS elem WHERE f.orgid = {org_id} AND f.channel = 'Amazon-India' AND i.mastersku2 = 'mCaffeine' AND UPPER(elem->>'shipstate') = UPPER('GUJARAT') AND f.orderdate >= {start_date} AND f.orderdate <  {end_date} GROUP BY month_year, f.channel ORDER BY month_year, f.channel;",
+        "category": "marketing"
+    },
+    {
+        "id": "q022",
+        "question": "what is BAU_Discount, WE_BAU_Discount, BFD_Discount, WE_BFD_Discount for Swiggy?",
+        "sql_template": "SELECT breakup_invoice, we_breakup_invoice, COALESCE((breakup_invoice ->> 'discount')::numeric, 0) + COALESCE((breakup_invoice ->> 'discount percentage')::numeric, 0) AS BAU_Discount, COALESCE((breakup_invoice ->> 'promo')::numeric, 0) + COALESCE((breakup_invoice ->> 'promo fee')::numeric, 0) + COALESCE((breakup_invoice ->> 'promo fees')::numeric, 0) + COALESCE((breakup_invoice ->> 'promo margin percentage')::numeric, 0) AS BFD_Discount, COALESCE((we_breakup_invoice ->> 'discount')::numeric, 0) + COALESCE((we_breakup_invoice ->> 'discount percentage')::numeric, 0) AS WE_BAU_Discount, COALESCE((we_breakup_invoice ->> 'promo')::numeric, 0) + COALESCE((we_breakup_invoice ->> 'promo fee')::numeric, 0) + COALESCE((we_breakup_invoice ->> 'promo fees')::numeric, 0) + COALESCE((we_breakup_invoice ->> 'promo margin percentage')::numeric, 0) AS WE_BFD_Discount FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND channel = 'Swiggy' AND breakup_invoice IS NOT NULL",
+        "category": "general"
+    },
+    {
+        "id": "q023",
+        "question": "Create a table with following details Channel , RTO qty , RTO revenue, CRET qty , C return revenue , Total qty ( rto+cust ) , Total revenue ( rto+cust )  , Yet to be Received , Yet to be Received revenue , Received qty , Received revenue ,Received but not In Hand qty , Received but not In Hand revenue , Resolved/Claimed qty , Resolved/Claimed revenue , Not Sellable qty , Not Sellable revenue & columns to have channel level data for the period of april'26 for all channels?",
+        "sql_template": "SELECT channel, SUM(CASE WHEN fsorderstatus IN ('RTO RECEIVED', 'RTO TRANSIT') THEN quantityshipped ELSE 0 END) AS rto_qty, SUM(CASE WHEN fsorderstatus IN ('RTO RECEIVED', 'RTO TRANSIT') THEN itemprice * quantityshipped ELSE 0 END) AS rto_revenue, SUM(CASE WHEN fsorderstatus IN ('C RETURN RECEIVED', 'C RETURN APPROVED') THEN quantityshipped ELSE 0 END) AS cret_qty, SUM(CASE WHEN fsorderstatus IN ('C RETURN RECEIVED', 'C RETURN APPROVED') THEN itemprice * quantityshipped ELSE 0 END) AS creturn_revenue, SUM(CASE WHEN fsorderstatus IN ('RTO RECEIVED', 'RTO TRANSIT', 'C RETURN RECEIVED', 'C RETURN APPROVED') THEN quantityshipped ELSE 0 END) AS total_qty, SUM(CASE WHEN fsorderstatus IN ('RTO RECEIVED', 'RTO TRANSIT', 'C RETURN RECEIVED', 'C RETURN APPROVED') THEN itemprice * quantityshipped ELSE 0 END) AS total_revenue, SUM(CASE WHEN fsorderstatus IN ('RTO TRANSIT', 'C RETURN APPROVED') AND (inyourhand IS NULL OR inyourhand = FALSE) AND (isreturnsolved IS NULL OR isreturnsolved = FALSE) THEN quantityshipped ELSE 0 END) AS yet_to_be_received_qty, SUM(CASE WHEN fsorderstatus IN ('RTO TRANSIT', 'C RETURN APPROVED') AND (inyourhand IS NULL OR inyourhand = FALSE) AND (isreturnsolved IS NULL OR isreturnsolved = FALSE) THEN itemprice * quantityshipped ELSE 0 END) AS yet_to_be_received_revenue, SUM(CASE WHEN fsorderstatus IN ( 'RTO RECEIVED', 'C RETURN RECEIVED') THEN quantityshipped ELSE 0 END) AS received_qty, SUM(CASE WHEN fsorderstatus IN ( 'RTO RECEIVED', 'C RETURN RECEIVED') THEN itemprice * quantityshipped ELSE 0 END) AS received_revenue, SUM(CASE WHEN fsorderstatus IN ('RTO RECEIVED', 'C RETURN RECEIVED') AND (inyourhand IS NULL OR inyourhand = FALSE) AND (isreturnsolved IS NULL OR isreturnsolved = FALSE) THEN quantityshipped ELSE 0 END) AS received_but_not_in_hand_qty, SUM(CASE WHEN fsorderstatus IN ('RTO RECEIVED', 'C RETURN RECEIVED') AND (inyourhand IS NULL OR inyourhand = FALSE) AND (isreturnsolved IS NULL OR isreturnsolved = FALSE) THEN itemprice * quantityshipped ELSE 0 END) AS received_but_not_in_hand_revenue, SUM(CASE WHEN fsorderstatus IN ('RTO TRANSIT', 'RTO RECEIVED', 'C RETURN APPROVED', 'C RETURN RECEIVED') AND (inyourhand IS NULL OR inyourhand = FALSE) AND isreturnsolved = TRUE THEN quantityshipped ELSE 0 END) AS resolved_claimed_qty, SUM(CASE WHEN fsorderstatus IN ('RTO TRANSIT', 'RTO RECEIVED', 'C RETURN APPROVED', 'C RETURN RECEIVED') AND (inyourhand IS NULL OR inyourhand = FALSE) AND isreturnsolved = TRUE THEN itemprice * quantityshipped ELSE 0 END) AS resolved_claimed_revenue, SUM(CASE WHEN fsorderstatus IN ('RTO RECEIVED', 'C RETURN RECEIVED') AND inyourhand = TRUE AND issellable = FALSE THEN quantityshipped ELSE 0 END) AS not_sellable_qty, SUM( CASE WHEN fsorderstatus IN ('RTO RECEIVED', 'C RETURN RECEIVED') AND inyourhand = TRUE AND issellable = FALSE THEN itemprice * quantityshipped ELSE 0 END ) AS not_sellable_revenue FROM orders WHERE orgid = {org_id} AND orderdate >= {start_date} AND orderdate < {end_date} GROUP BY channel;",
+        "category": "sales"
+    },
+    {
+        "id": "q024",
+        "question": "For August 2025, give me all orders details for which i have payment leaks?",
+        "sql_template": "with reconciliation as (select o.orgid, o.channel, orderid, orderitemid, orderdate, o.sku, o.productid, type as type_of_reconcilation, subtype as fee_Name, otherdetails, variance as leaks_amount, - abs(target) as received_Fees, - abs(actual) as calculated_fees from fs_variance_details as o left join inventory as i on o.orgid = i.orgid and o.sku = i.sku and o.channel = i.channel where o.orgid = {org_id} and o.orderdate between {start_date} and {end_date} and ((o.channel = 'Flipkart' AND type = 'SettledAuto' AND (abs(variance) > 1 ) ) OR variance < -1 ) ) select * from reconciliation where orgid = {org_id} and fee_Name not in ('Settled', 'SettleVariance')",
+        "category": "sales"
+    },
+    {
+        "id": "q025",
+        "question": "Give me fee wise leaks summary for August 2025?",
+        "sql_template": "with reconciliation as (select o.orgid, o.channel, orderid, orderitemid, orderdate, o.sku, o.productid, type as type_of_reconcilation, subtype as fee_Name, otherdetails, variance as leaks_amount, - abs(target) as received_Fees, - abs(actual) as calculated_fees from fs_variance_details as o left join inventory as i on o.orgid = i.orgid and o.sku = i.sku and o.channel = i.channel where o.orgid = {org_id} and o.orderdate between {start_date} and {end_date} and ((o.channel = 'Flipkart' AND type = 'SettledAuto' AND (abs(variance) > 1 ) ) OR variance < -1 ) ) select channel, fee_Name, count(orderid) as order_count, count(distinct(sku) ) as sku_count, sum(leaks_amount) as leaks_amount, sum(received_Fees) as received_Fees, sum(calculated_fees) as calculated_fees from reconciliation where orgid = {org_id} and fee_Name not in ('Settled', 'SettleVariance') group by channel, fee_Name;",
+        "category": "general"
+    },
+    {
+        "id": "q026",
+        "question": "Give me fixed closing fee leaks summary for August 2025?",
+        "sql_template": "with reconciliation as (select o.orgid, o.channel, orderid, orderitemid, orderdate, o.sku, o.productid, type as type_of_reconcilation, subtype as fee_Name, otherdetails, variance as leaks_amount, - abs(target) as received_Fees, - abs(actual) as calculated_fees from fs_variance_details as o left join inventory as i on o.orgid = i.orgid and o.sku = i.sku and o.channel = i.channel where o.orgid = {org_id} and o.orderdate between {start_date} and {end_date} and ((o.channel = 'Flipkart' AND type = 'SettledAuto' AND (abs(variance) > 1 ) ) OR variance < -1 ) ) select channel, fee_Name, count(orderid) as order_count, count(distinct(sku) ) as sku_count, sum(leaks_amount) as leaks_amount, sum(received_Fees) as received_Fees, sum(calculated_fees) as calculated_fees from reconciliation where orgid = {org_id} and replace(lower(fee_name), ' ', '') = replace(lower('fixed closing fee'), ' ', '') and fee_Name not in ('Settled', 'SettleVariance') group by channel, fee_Name;",
+        "category": "general"
+    },
+    {
+        "id": "q027",
+        "question": "Give me minimum settlement leaks for July 2025?",
+        "sql_template": "with reconciliation as (select o.orgid, o.channel, orderid, orderitemid, orderdate, o.sku, o.productid, type as type_of_reconcilation, subtype as fee_Name, otherdetails, variance as leaks_amount, - abs(target) as settled_calculated, - abs(actual) as settled_received from fs_variance_details as o left join inventory as i on o.orgid = i.orgid and o.sku = i.sku and o.channel = i.channel where o.orgid = {org_id} and o.orderdate between {start_date} and {end_date} and ((o.channel = 'Flipkart' AND type = 'SettledAuto' AND (abs(variance) > 1 ) ) OR variance < -1 ) ) select channel, count(orderid) as order_count, count(distinct(sku) ) as sku_count, sum(leaks_amount) as leaks_amount, sum(settled_received) as settled_received, sum(settled_calculated) as settled_calculated from reconciliation where orgid = {org_id} and fee_Name in ('Settled', 'SettleVariance') group by channel",
+        "category": "general"
+    },
+    {
+        "id": "q028",
+        "question": "what is my standardcost and standardcosttax for '2BUL-HD2-02_09-2XL' sku?",
+        "sql_template": "select costperunit as standardcost,costperunittax as standardcosttax from inventory where orgid = {org_id} and sku = '2BUL-HD2-02_09-2XL';",
+        "category": "general"
+    },
+    {
+        "id": "q029",
+        "question": "what is inventorymastersku for '2BUL-HD2-02_09-2XL' sku?",
+        "sql_template": "select inventorymastersku from inventory where orgid = {org_id} and sku = '2BUL-HD2-02_09-2XL';",
+        "category": "general"
+    },
+    {
+        "id": "q030",
+        "question": "what are the masterskus for '2BUL-HD2-02_09-2XL' sku?",
+        "sql_template": "select mastersku1,mastersku2,mastersku3,mastersku4,mastersku5,mastersku6,mastersku7,mastersku8,mastersku9,mastersku10 from inventory where orgid = {org_id} and sku = '2BUL-HD2-02_09-2XL';",
+        "category": "general"
+    },
+    {
+        "id": "q031",
+        "question": "what are storagemaster for '2BUL-HD2-02_09-2XL' sku?",
+        "sql_template": "select storagemaster from inventory where orgid = {org_id} and sku = '2BUL-HD2-02_09-2XL';",
+        "category": "general"
+    },
+    {
+        "id": "q032",
+        "question": "what is the parentproductid or parentid for '2BUL-HD2-02_09-2XL' sku?",
+        "sql_template": "select parentproductid from inventory where orgid = {org_id} and sku = '2BUL-HD2-02_09-2XL';",
+        "category": "general"
+    },
+    {
+        "id": "q033",
+        "question": "What is my profit excluding GST?",
+        "sql_template": "-- Profit EXCLUDING GST, with ads + exp + acc\nSELECT SUM(wt_profit_withads_withexp_withacc) AS profit_excl_gst FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "profitability"
+    },
+    {
+        "id": "q034",
+        "question": "What is my profit including GST?",
+        "sql_template": "-- Using your formula (profit with tax)\nSELECT SUM(COALESCE(wt_profit_withads_withexp_withacc,0))::float + LEAST(SUM(COALESCE(gstdiff_withads_withexp_withacc,0))::float, 0) AS profit_incl_gst FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "profitability"
+    },
+    {
+        "id": "q035",
+        "question": "What is the tax component of my profit?",
+        "sql_template": "SELECT\n    -- GST components\n    SUM(t_netsales)        AS netsalegst,          \n    -- overall GST impact on profit \n    SUM(t_mpfees)      AS mpfeesgst, SUM(t_shipfees)    AS shipfeesgst, SUM(t_stdcost)     AS stdcostgst, SUM(t_ads)         AS adsgst, SUM(t_accountcharges) AS accountchargesgst,\n    -- GST to pay (based on gstdiff_withads_withexp_withacc) \n    LEAST( SUM(COALESCE(gstdiff_withads_withexp_withacc, 0))::float * -1, 0 ) AS gsttopay FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "profitability"
+    },
+    {
+        "id": "q036",
+        "question": "What is my gross profit excluding GST?",
+        "sql_template": "SELECT SUM(wt_grossprofit) AS grossprofit_excl_gst FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "profitability"
+    },
+    {
+        "id": "q037",
+        "question": "What is my gross profit including GST?",
+        "sql_template": "SELECT SUM(COALESCE(wt_grossprofit,0))::float + LEAST(SUM(COALESCE(gstdiff_grossprofit,0))::float, 0) AS grossprofit_incl_gst FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "profitability"
+    },
+    {
+        "id": "q038",
+        "question": "What is the tax component of my gross profit?",
+        "sql_template": "SELECT\n    -- GST components\n    SUM(t_netsales)        AS netsalegst,          \n    -- overall GST impact on profit\n    SUM(t_mpfees)      AS mpfeesgst, SUM(t_shipfees)    AS shipfeesgst, SUM(t_stdcost)     AS stdcostgst,\n    -- GST to pay (based on gstdiff_withads_withexp_withacc)\n    LEAST(SUM(COALESCE(gstdiff_grossprofit, 0))::float * -1, 0) AS gsttopay FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "profitability"
+    },
+    {
+        "id": "q039",
+        "question": "What is my customer return percentage?",
+        "sql_template": "-- Customer return units / gross units\nSELECT 100.0 * SUM(creturnunits) / NULLIF(SUM(grossqty), 0) AS customer_return_pct FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "return"
+    },
+    {
+        "id": "q040",
+        "question": "What is my TACoS (Total Advertising Cost of Sale)?",
+        "sql_template": "-- Ads including GST vs net sales including GST\nSELECT 100.0 * SUM(w_ads) / NULLIF(SUM(w_netsales), 0) AS tacos_pct FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};\n\n-- Use wt_ads / wt_netsales if you want TACoS excluding GST.",
+        "category": "marketing"
+    },
+    {
+        "id": "q041",
+        "question": "What percentage of sales is shipping cost?",
+        "sql_template": "SELECT 100.0 * SUM(w_shipfees) / NULLIF(SUM(w_netsales), 0) AS shipping_cost_pct_of_sales FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "sales"
+    },
+    {
+        "id": "q042",
+        "question": "What is my profit margin?",
+        "sql_template": "-- Profit incl GST / net sales incl GST\nSELECT 100.0 * (SUM(COALESCE(wt_profit_withads_withexp_withacc,0))::float + LEAST(SUM(COALESCE(gstdiff_withads_withexp_withacc,0))::float, 0)) / NULLIF(SUM(w_netsales), 0) AS profit_margin_pct FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "profitability"
+    },
+    {
+        "id": "q043",
+        "question": "What is my net sales including GST?",
+        "sql_template": "SELECT SUM(w_netsales) AS netsales_incl_gst FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "sales"
+    },
+    {
+        "id": "q044",
+        "question": "What is my net sales excluding GST?",
+        "sql_template": "SELECT SUM(wt_netsales) AS netsales_excl_gst FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "sales"
+    },
+    {
+        "id": "q045",
+        "question": "What is the total tax on net sales?",
+        "sql_template": "SELECT SUM(t_netsales) AS net_sales_tax_component FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "sales"
+    },
+    {
+        "id": "q046",
+        "question": "What is my standard COGS excluding tax?",
+        "sql_template": "SELECT SUM(wt_stdcost) AS std_cogs_excl_gst FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "general"
+    },
+    {
+        "id": "q047",
+        "question": "What is the GST component of standard COGS?",
+        "sql_template": "SELECT SUM(t_stdcost) AS std_cogs_gst_component FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "general"
+    },
+    {
+        "id": "q048",
+        "question": "What is my standard COGS including tax?",
+        "sql_template": "SELECT SUM(w_stdcost) AS std_cogs_incl_gst FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "general"
+    },
+    {
+        "id": "q049",
+        "question": "What is my ad spend excluding GST?",
+        "sql_template": "SELECT SUM(wt_ads) AS ad_spend_excl_gst FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "marketing"
+    },
+    {
+        "id": "q050",
+        "question": "What is the tax on ad spend?",
+        "sql_template": "SELECT SUM(t_ads) AS ad_spend_tax_component FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "marketing"
+    },
+    {
+        "id": "q051",
+        "question": "What is my total ad spend including GST?",
+        "sql_template": "SELECT SUM(w_ads) AS ad_spend_incl_gst FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "marketing"
+    },
+    {
+        "id": "q052",
+        "question": "How much GST do I need to pay?",
+        "sql_template": "SELECT LEAST(SUM(COALESCE(gstdiff_withads_withexp_withacc, 0))::float * -1, 0) AS gsttopay FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "general"
+    },
+    {
+        "id": "q053",
+        "question": "What are other platform or operational costs?",
+        "sql_template": "SELECT SUM(w_otherfees)  AS other_costs_incl_gst FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};\n\nIf you want breakup, use breakup_otherexpense JSONB",
+        "category": "general"
+    },
+    {
+        "id": "q054",
+        "question": "What are my storage fees?",
+        "sql_template": "SELECT e.key AS charge_type, SUM(e.value::numeric) AS storage_fees FROM fs_skuwise_ordertable CROSS JOIN LATERAL jsonb_each_text(COALESCE(breakup_accountcharges::jsonb, '{}'::jsonb)) AS e(key, value) WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date}\n  -- keep only storage-related keys\n  AND e.key ILIKE '%storage%' GROUP BY e.key ORDER BY e.key;",
+        "category": "general"
+    },
+    {
+        "id": "q055",
+        "question": "What is my settled amount excluding GST?",
+        "sql_template": "SELECT SUM(wt_settledamount) AS settled_excl_gst FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "general"
+    },
+    {
+        "id": "q056",
+        "question": "What is my settled amount tax?",
+        "sql_template": "SELECT SUM(t_settledamount) AS settled_tax_component FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "general"
+    },
+    {
+        "id": "q057",
+        "question": "What is my settled amount including GST?",
+        "sql_template": "SELECT SUM(w_settledamount) AS settled_incl_gst FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "general"
+    },
+    {
+        "id": "q058",
+        "question": "How many units were replaced?",
+        "sql_template": "SELECT SUM(replacedqty) AS replaced_units FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "general"
+    },
+    {
+        "id": "q059",
+        "question": "How many orders were replacements?",
+        "sql_template": "SELECT COUNT(CASE           WHEN ((isreplacement = true OR COALESCE((invoiceprice ->> 'total')::float, 0) = 0)                 AND profitsettledamount != 0)           THEN orderid         END) * -1 FROM orders WHERE orgid = {org_id}",
+        "category": "sales"
+    },
+    {
+        "id": "q060",
+        "question": "What is the value of replaced sales?",
+        "sql_template": "SELECT SUM(0) FROM orders WHERE orgid = {org_id}",
+        "category": "sales"
+    },
+    {
+        "id": "q061",
+        "question": "What are the marketplace fees without claims (excluding GST)?",
+        "sql_template": "-- Assuming wt_mpfees is mp fees excl GST without claims\nSELECT SUM(wt_mpfees) AS mpfees_wo_claims_excl_gst FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "general"
+    },
+    {
+        "id": "q062",
+        "question": "What are the marketplace fees without claims (GST only)?",
+        "sql_template": "SELECT SUM(t_mpfees) AS mpfees_wo_claims_gst_only FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "general"
+    },
+    {
+        "id": "q063",
+        "question": "What are the marketplace fees without claims (including GST)?",
+        "sql_template": "SELECT SUM(w_mpfees) AS mpfees_wo_claims_incl_gst FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "general"
+    },
+    {
+        "id": "q064",
+        "question": "What are the shipping fees (excluding GST)?",
+        "sql_template": "SELECT SUM(wt_shipfees) AS shipfees_excl_gst FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "general"
+    },
+    {
+        "id": "q065",
+        "question": "What are the shipping GST amounts?",
+        "sql_template": "SELECT SUM(t_shipfees) AS shipfees_gst_component FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "general"
+    },
+    {
+        "id": "q066",
+        "question": "What are the shipping fees including GST?",
+        "sql_template": "SELECT SUM(w_shipfees) AS shipfees_incl_gst FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "general"
+    },
+    {
+        "id": "q067",
+        "question": "What are my TCS charges (tax)?",
+        "sql_template": "-- Tax portion of TCS\nSELECT SUM(t_tcs) AS tcs_tax_only FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "general"
+    },
+    {
+        "id": "q068",
+        "question": "What are my TCS charges including tax?",
+        "sql_template": "SELECT SUM(w_tcs) AS tcs_incl_tax FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "general"
+    },
+    {
+        "id": "q069",
+        "question": "How much did I receive from claims (excluding GST)?",
+        "sql_template": "SELECT SUM(wt_claimfees) AS claim_excl_gst FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "general"
+    },
+    {
+        "id": "q070",
+        "question": "How much did I receive from claims (including GST)?",
+        "sql_template": "SELECT SUM(w_claimfees) AS claim_incl_gst FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "general"
+    },
+    {
+        "id": "q071",
+        "question": "What are the total marketplace fees?",
+        "sql_template": "SELECT SUM(w_mpfees)+sum(w_claimfees) AS total_mpfees_incl_claims_incl_gst FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "general"
+    },
+    {
+        "id": "q072",
+        "question": "What are the total marketplace fees including claims (excluding GST)?",
+        "sql_template": "SELECT SUM(wt_mpfees)+sum(wt_claimfees) AS total_mpfees_incl_claims_excl_gst FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "general"
+    },
+    {
+        "id": "q073",
+        "question": "How many units did I successfully ship?",
+        "sql_template": "SELECT SUM(shippedunits) AS shipped_units FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "general"
+    },
+    {
+        "id": "q074",
+        "question": "How many units were returned to origin (RTO)?",
+        "sql_template": "SELECT SUM(rtounits) AS rto_units FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "return"
+    },
+    {
+        "id": "q075",
+        "question": "How many units were customer returns?",
+        "sql_template": "SELECT SUM(creturnunits) AS customer_return_units FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "return"
+    },
+    {
+        "id": "q076",
+        "question": "How many orders are pending shipment?",
+        "sql_template": "fs_skuwise_ordertable tracks units, not orders. You can get pending UNITS:\nSELECT SUM(pendingshipmentunits) AS pending_shipment_units FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};\n\nOrder count requires an order-level table.",
+        "category": "sales"
+    },
+    {
+        "id": "q077",
+        "question": "How many orders were shipped?",
+        "sql_template": "SELECT COUNT(DISTINCT CASE WHEN fsorderstatus = 'SHIPPED' THEN orderid END) FROM orders WHERE orgid = {org_id}",
+        "category": "sales"
+    },
+    {
+        "id": "q078",
+        "question": "How many orders got cancelled?",
+        "sql_template": "SELECT COUNT(DISTINCT CASE WHEN fsorderstatus = 'CANCELLED' THEN orderid END) FROM orders WHERE orgid = {org_id}",
+        "category": "sales"
+    },
+    {
+        "id": "q079",
+        "question": "How many orders were returned to origin (RTO)?",
+        "sql_template": "SELECT COUNT(DISTINCT CASE WHEN fsorderstatus IN ('RTO TRANSIT', 'RTO RECEIVED') THEN orderid END) FROM orders WHERE orgid = {org_id}",
+        "category": "sales"
+    },
+    {
+        "id": "q080",
+        "question": "How many customer return orders?",
+        "sql_template": "SELECT COUNT(DISTINCT CASE WHEN fsorderstatus IN ('C RETURN APPROVED', 'C RETURN RECEIVED') THEN orderid END) FROM orders WHERE orgid = {org_id}",
+        "category": "sales"
+    },
+    {
+        "id": "q081",
+        "question": "What is the total negative settlement amount?",
+        "sql_template": "SELECT SUM(negativesettlement) AS total_negative_settlement FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "general"
+    },
+    {
+        "id": "q082",
+        "question": "How many units were claimed?",
+        "sql_template": "SELECT SUM(claimqty) AS claimed_units FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "general"
+    },
+    {
+        "id": "q083",
+        "question": "How many claimed orders were there?",
+        "sql_template": "SELECT COUNT(CASE WHEN profitclaimreceived IS NOT NULL AND profitclaimreceived != 0 THEN orderid END) * -1 FROM orders WHERE orgid = {org_id}",
+        "category": "sales"
+    },
+    {
+        "id": "q084",
+        "question": "What is the total sales value of claimed orders?",
+        "sql_template": "SELECT SUM(w_claimsales) AS claimed_sales_value_incl_gst FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "sales"
+    },
+    {
+        "id": "q085",
+        "question": "How many total units did I ship across all channels?",
+        "sql_template": "SELECT SUM(shippedunits) AS total_shipped_units FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "general"
+    },
+    {
+        "id": "q086",
+        "question": "What are my total gross sales including GST?",
+        "sql_template": "SELECT SUM(w_grosssales) AS gross_sales_incl_gst FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "sales"
+    },
+    {
+        "id": "q087",
+        "question": "What is my GMV (Gross Merchandise Value)?",
+        "sql_template": "You can treat GMV as total gross sales incl GST:\nSELECT SUM(w_grosssales) AS gmv FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "general"
+    },
+    {
+        "id": "q088",
+        "question": "How many unique orders did I receive?",
+        "sql_template": "SELECT COUNT(DISTINCT CASE WHEN orderid NOT LIKE '%temp' THEN orderid END) FROM orders WHERE orgid = {org_id}",
+        "category": "sales"
+    },
+    {
+        "id": "q089",
+        "question": "What is the total MRP of my orders?",
+        "sql_template": "SELECT SUM(grossmrp) AS total_mrp_of_orders FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "sales"
+    },
+    {
+        "id": "q090",
+        "question": "What is the MRP of net sales?",
+        "sql_template": "SELECT SUM(mrpnetsales) AS mrp_of_net_sales FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "sales"
+    },
+    {
+        "id": "q091",
+        "question": "What is the MRP of gross sales?",
+        "sql_template": "SELECT SUM(mrpgrosssales) AS mrp_of_gross_sales FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "sales"
+    },
+    {
+        "id": "q092",
+        "question": "How much cashback is still pending?",
+        "sql_template": "SELECT SUM(cashbackpending) AS cashback_still_pending FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "general"
+    },
+    {
+        "id": "q093",
+        "question": "How much cashback have I received?",
+        "sql_template": "SELECT SUM(cashbackreceived) AS cashback_received FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "general"
+    },
+    {
+        "id": "q094",
+        "question": "How much money have I received in my bank account?",
+        "sql_template": "SELECT SUM(banksettleamount) FROM orders WHERE orgid = {org_id}",
+        "category": "general"
+    },
+    {
+        "id": "q095",
+        "question": "How many units got cancelled?",
+        "sql_template": "SELECT SUM(cancelledunits) AS cancelled_units FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "general"
+    },
+    {
+        "id": "q096",
+        "question": "How many units are pending shipment?",
+        "sql_template": "SELECT SUM(pendingshipmentunits) AS pending_shipment_units FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "general"
+    },
+    {
+        "id": "q097",
+        "question": "What is my Daily Run Rate (average units sold per day)?",
+        "sql_template": "SELECT\n  CASE \n    -- no data in range -> 0\n    WHEN MIN(orderdate) IS NULL THEN 0\n    -- same logic as your original: days between min and max, +1\n    WHEN DATE(MAX(orderdate)) - DATE(MIN(orderdate)) + 1 != 0 THEN ROUND((SUM(netqty)::float/(DATE(MAX(orderdate)) - DATE(MIN(orderdate)) + 1))::numeric, 2) ELSE 0 END AS drr FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "general"
+    },
+    {
+        "id": "q098",
+        "question": "What is my Net Average Selling Price (ASP)?",
+        "sql_template": "-- Net sales incl GST / net units\nSELECT SUM(w_netsales) / NULLIF(SUM(netqty), 0) AS net_asp_incl_gst FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};\n\n-- For ASP excluding GST, use wt_netsales / netqty.",
+        "category": "general"
+    },
+    {
+        "id": "q099",
+        "question": "Gross sales including GST",
+        "sql_template": "SELECT SUM(    CASE       WHEN COALESCE((invoiceprice ->> 'total')::float, 0) IS NOT NULL         AND COALESCE((invoiceprice ->> 'total')::float, 0) != 0         THEN (invoiceprice ->> 'total')::float      WHEN profitRevenue != 0 THEN profitRevenue      ELSE ordertotal    END  ) FROM orders WHERE orgid = {org_id}",
+        "category": "sales"
+    },
+    {
+        "id": "q100",
+        "question": "Gross Merchandise Value",
+        "sql_template": "SELECT SUM(costperunit * quantityshipped) FROM orders WHERE orgid = {org_id}",
+        "category": "general"
+    },
+    {
+        "id": "q101",
+        "question": "Total unique orders",
+        "sql_template": "SELECT COUNT(DISTINCT CASE WHEN orderid NOT LIKE '%temp' THEN orderid END) FROM orders WHERE orgid = {org_id}",
+        "category": "sales"
+    },
+    {
+        "id": "q102",
+        "question": "Money received in the bank",
+        "sql_template": "SELECT SUM(paidinbank) AS money_received_in_bank FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "general"
+    },
+    {
+        "id": "q103",
+        "question": "Number of units canceled",
+        "sql_template": "SELECT SUM(CASE WHEN fsorderstatus = 'CANCELLED' THEN quantityshipped ELSE 0 END) FROM orders WHERE orgid = {org_id}",
+        "category": "general"
+    },
+    {
+        "id": "q104",
+        "question": "Units pending shipment",
+        "sql_template": "SELECT SUM(CASE WHEN fsorderstatus = 'PENDING SHIPMENT' THEN quantityshipped ELSE 0 END) FROM orders WHERE orgid = {org_id}",
+        "category": "general"
+    },
+    {
+        "id": "q105",
+        "question": "Net quantity shipped after returns",
+        "sql_template": "-- netqty is already net of returns/cancellations at this grain\nSELECT SUM(netqty) AS net_quantity_shipped FROM fs_skuwise_ordertable WHERE orgid = {org_id} AND orderdate BETWEEN {start_date} AND {end_date};",
+        "category": "return"
+    },
+    {
+        "id": "q106",
+        "question": "Net sales amount",
+        "sql_template": "SELECT (SUM(profitRevenue) + SUM(profitReturnPrice)) FROM orders WHERE orgid = {org_id}",
+        "category": "sales"
+    },
+    {
+        "id": "q107",
+        "question": "Estimated unsettled order amount",
+        "sql_template": "SELECT SUM(unsettledestimate) AS estimated_unsettled_amount FROM fs_skuwise_ordertable WHERE orgid = {org_id};\n\n-- Add date filter if you want a period-specific view.",
+        "category": "sales"
+    },
+    {
+        "id": "q108",
+        "question": "Return shipments not yet received",
+        "sql_template": "SELECT SUM(CASE WHEN fsorderstatus IN ('RTO TRANSIT', 'C RETURN APPROVED' ) AND (inyourhand IS NULL OR inyourhand = FALSE ) AND (isreturnsolved IS NULL OR isreturnsolved = FALSE ) THEN quantityshipped END ) FROM orders WHERE orgid = {org_id}",
+        "category": "return"
+    },
+    {
+        "id": "q109",
+        "question": "Returns received but not marked as in-hand",
+        "sql_template": "SELECT SUM(CASE WHEN inyourhand = TRUE THEN quantityshipped END ) AS Received_In_Hand, SUM(CASE WHEN fsorderstatus IN ('RTO RECEIVED', 'C RETURN RECEIVED' ) AND (inyourhand IS NULL OR inyourhand = FALSE ) AND (isreturnsolved IS NULL OR isreturnsolved = FALSE ) THEN quantityshipped END ) FROM orders WHERE orgid = {org_id}",
+        "category": "return"
+    },
+    {
+        "id": "q110",
+        "question": "Returns marked as resolved but not in-hand",
+        "sql_template": "SELECT  SUM(CASE WHEN fsorderstatus IN ('RTO TRANSIT', 'RTO RECEIVED', 'C RETURN APPROVED', 'C RETURN RECEIVED' ) AND (inyourhand IS NULL OR inyourhand = FALSE ) AND isreturnsolved = TRUE THEN quantityshipped END ) FROM orders WHERE orgid = {org_id}",
+        "category": "return"
+    },
+    {
+        "id": "q111",
+        "question": "What is my current outstanding payment",
+        "sql_template": "SELECT sum(  CASE WHEN sku IS NOT NULL   AND ((channel NOT IN ('AmazonVCP', 'FlipkartVendor', 'BigBasket', 'Blinkit', 'Swiggy', 'Zepto', 'Shopify' ) ) OR (channel IN ('AmazonVCP', 'FlipkartVendor', 'BigBasket', 'Blinkit', 'Swiggy', 'Zepto' ) AND id IS NOT NULL AND id LIKE '%-INV' ) OR (channel = 'Shopify' AND fsorderstatus IS NOT NULL AND fsorderstatus != 'CANCELLED' AND invoiceprice[ 'total' ] IS NOT NULL AND invoiceprice[ 'total' ] != '0' AND ((fsorderstatus = 'SHIPPED' AND (gateway IS NULL OR gateway != 'manual' ) ) OR (fsorderstatus IN ('RTO TRANSIT', 'RTO RECEIVED', 'C RETURN APPROVED', 'C RETURN RECEIVED' ) AND (gateway IS NULL OR gateway NOT IN ('manual', 'Cash on Delivery', 'cash_on_delivery', 'CASH ON DELIVERY', 'Cash on Delivery (COD)' ) ) ) ) ) )  AND ((channel != 'Shopify' AND settledamount IS NOT NULL AND settledamount != 0 AND COALESCE(banksettleamount, 0) = 0 AND fsorderstatus != 'CANCELLED' ) OR (channel = 'Shopify' AND invoiceprice IS NOT NULL AND COALESCE(banksettleamount, 0) = 0 AND fsorderstatus != 'CANCELLED' ) ) THEN CASE WHEN channel != 'Shopify' THEN settledamount ELSE invoiceprice[ 'total' ] :: float END END )   + sum(  CASE WHEN sku IS NOT NULL AND ((channel NOT IN ('AmazonVCP', 'FlipkartVendor', 'BigBasket', 'Blinkit', 'Swiggy', 'Zepto', 'Shopify' ) ) OR (channel IN ('AmazonVCP', 'FlipkartVendor', 'BigBasket', 'Blinkit', 'Swiggy', 'Zepto' ) AND id IS NOT NULL AND id LIKE '%-INV' ) OR (channel = 'Shopify' AND fsorderstatus IS NOT NULL AND fsorderstatus != 'CANCELLED' AND invoiceprice[ 'total' ] IS NOT NULL AND invoiceprice[ 'total' ] != '0' AND ((fsorderstatus = 'SHIPPED' AND (gateway IS NULL OR gateway != 'manual' ) ) OR (fsorderstatus IN ('RTO TRANSIT', 'RTO RECEIVED', 'C RETURN APPROVED', 'C RETURN RECEIVED' ) AND (gateway IS NULL OR gateway NOT IN ('manual', 'Cash on Delivery', 'cash_on_delivery', 'CASH ON DELIVERY', 'Cash on Delivery (COD)' ) ) ) ) ) ) AND channel != 'Shopify' AND settledamount IS NOT NULL AND bankvariance NOT BETWEEN -1 AND 1 AND ABS(COALESCE(settledamount, 0) - COALESCE(banksettleamount, 0) ) >= ABS(0.01 * COALESCE(NULLIF(invoiceprice[ 'total' ], 'null'):: FLOAT, 0 ) ) AND (settledamount != 0 OR channel = 'Ajio' ) AND banksettleamount != 0 THEN COALESCE(settledamount, 0) - COALESCE(banksettleamount, 0) END   )  FROM orders WHERE orgid = {org_id}",
+        "category": "payment"
+    },
+    {
+        "id": "q112",
+        "question": "Give me leaks details order wise",
+        "sql_template": "select orderid, orderitemid, cast(orderdate + time '05:30' as date), sku, productid, subtype as feename, variance as leaks  from fs_variance_details where orgid = {org_id} and variance < 0",
+        "category": "sales"
+    },
+    {
+        "id": "q113",
+        "question": "Give me my stock details",
+        "sql_template": "select sku as inventorymastersku, channel, fulfillment_center_id as warehouse, quantity as stock, avgdailysales as AvgDailySales from storage_location where orgid = {org_id}",
+        "category": "general"
+    },
+    {
+        "id": "q114",
+        "question": "Give me my claim details",
+        "sql_template": "select channel, order_id, order_item_id,cast(order_date + time '05:30' as date) as order_date, sku, product_id,claim_id as channel_support_ticket_id, type as claim_type,cast(claimed_date + time '05:30' as date) as claimed_date,cast(claim_approved_date + time '05:30' as date) as claim_approved_date, claim_status, product_price, approved_amount, received_amount from fs_return_claim_details where orgid = {org_id}",
+        "category": "general"
+    },
+    {
+        "id": "q115",
+        "question": "What is my return quantity for june month?",
+        "sql_template": "SELECT SUM(creturnunits) AS june_return_qty FROM fs_skuwise_ordertable where orgid = {org_id} and orderdate between {start_date} AND {end_date};",
+        "category": "return"
+    },
+    {
+        "id": "q116",
+        "question": "What is my rto return quantity or courier return quantity for june month?",
+        "sql_template": "-- Using rtounits for courier / RTO returns\nSELECT SUM(rtounits) AS june_rto_qty FROM fs_skuwise_ordertable where orgid = {org_id} and orderdate between {start_date} AND {end_date}",
+        "category": "return"
+    }
+]

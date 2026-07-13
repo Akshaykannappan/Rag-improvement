@@ -1,0 +1,2 @@
+question: How many units are pending shipment?
+sql_query: SELECT SUM(pendingshipmentunits) AS pending_shipment_units FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN :start_date AND :end_date;

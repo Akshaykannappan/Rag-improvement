@@ -1,0 +1,2 @@
+question: What is my settled amount tax?
+sql_query: SELECT SUM(t_settledamount) AS settled_tax_component FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN :start_date AND :end_date;

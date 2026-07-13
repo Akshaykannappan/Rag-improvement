@@ -1,0 +1,2 @@
+question: What are the total marketplace fees?
+sql_query: SELECT SUM(w_mpfees)+sum(w_claimfees) AS total_mpfees_incl_claims_incl_gst FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN :start_date AND :end_date;

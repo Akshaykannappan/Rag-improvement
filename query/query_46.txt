@@ -1,0 +1,2 @@
+question: How many orders got cancelled?
+sql_query: SELECT COUNT(DISTINCT CASE WHEN fsorderstatus = 'CANCELLED' THEN orderid END) FROM orders WHERE orgid = $orgid$

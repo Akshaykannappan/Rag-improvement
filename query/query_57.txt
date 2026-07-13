@@ -1,0 +1,2 @@
+question: What is the total MRP of my orders?
+sql_query: SELECT SUM(grossmrp) AS total_mrp_of_orders FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN :start_date AND :end_date;

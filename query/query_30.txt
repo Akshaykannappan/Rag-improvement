@@ -1,0 +1,2 @@
+question: What are the marketplace fees without claims (GST only)?
+sql_query: SELECT SUM(t_mpfees) AS mpfees_wo_claims_gst_only FROM fs_skuwise_ordertable WHERE orgid = $orgid$ AND orderdate BETWEEN :start_date AND :end_date;

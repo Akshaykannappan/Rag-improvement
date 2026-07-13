@@ -1,0 +1,2 @@
+question: How much money have I received in my bank account?
+sql_query: SELECT SUM(banksettleamount) FROM orders WHERE orgid = $orgid$

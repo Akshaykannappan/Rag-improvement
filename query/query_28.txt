@@ -1,0 +1,2 @@
+question: What is the value of replaced sales?
+sql_query: SELECT SUM(0) FROM orders WHERE orgid = $orgid$

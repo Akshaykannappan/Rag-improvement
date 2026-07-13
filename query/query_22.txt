@@ -1,0 +1,4 @@
+question: What are my storage fees?
+sql_query: SELECT e.key AS charge_type, SUM(e.value::numeric) AS storage_fees FROM fs_skuwise_ordertable CROSS JOIN LATERAL jsonb_each_text(COALESCE(breakup_accountcharges::jsonb, '{}'::jsonb)) AS e(key, value) WHERE orgid = $orgid$ AND orderdate BETWEEN :start_date AND :end_date
+  -- keep only storage-related keys
+  AND e.key ILIKE '%storage%' GROUP BY e.key ORDER BY e.key;

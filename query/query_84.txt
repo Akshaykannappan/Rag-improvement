@@ -1,0 +1,2 @@
+question: Returns marked as resolved but not in-hand
+sql_query: SELECT  SUM(CASE WHEN fsorderstatus IN ('RTO TRANSIT', 'RTO RECEIVED', 'C RETURN APPROVED', 'C RETURN RECEIVED' ) AND (inyourhand IS NULL OR inyourhand = FALSE ) AND isreturnsolved = TRUE THEN quantityshipped END ) FROM orders WHERE orgid = $orgid$

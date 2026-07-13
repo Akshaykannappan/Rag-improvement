@@ -1,0 +1,2 @@
+question: what is the state wise order count?
+sql_query: SELECT elem->>'shipstate' AS shipstate, SUM(COALESCE((elem->>'netqty')::numeric, 0)) AS orders_by_state FROM fs_skuwise_ordertable f CROSS JOIN LATERAL jsonb_array_elements(f.ship_ret_stateanalysis::jsonb) AS elem WHERE f.orgid = $orgid$ AND elem->>'shipstate' IS NOT NULL GROUP BY elem->>'shipstate' ORDER BY orders_by_state DESC;
